@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build client",
     "preview": "vite preview client",
     "test": "vitest run",
-    "smoke": "npm run build && (vite preview client --port 4173 & sleep 2; node tests/e2e/smoke.mjs http://localhost:4173/ test-results; s=$?; kill %1; exit $s)"
+    "smoke": "npm run build && node tests/e2e/smoke.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"

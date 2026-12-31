@@ -1,5 +1,5 @@
 // Plays the vertical slice end to end in a real browser and saves screenshots.
-// Usage: node tests/e2e/smoke.mjs <url> <outDir>
+// Usage: node tests/e2e/smoke.mjs [url] [outDir]. With no url, it serves client/dist itself.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 
@@ -10,7 +10,16 @@ try { pw = await import('playwright'); } catch {
 }
 const { chromium, devices } = pw;
 
-const url = process.argv[2] ?? 'http://localhost:4173/';
+import { spawn } from 'node:child_process';
+
+let server = null;
+let url = process.argv[2];
+if (!url) {
+  server = spawn('npx', ['vite', 'preview', 'client', '--port', '4174', '--strictPort'], { stdio: 'ignore', detached: true });
+  url = 'http://localhost:4174/';
+  await new Promise((r) => setTimeout(r, 2500));
+}
+const stopServer = () => { if (server) try { process.kill(-server.pid); } catch { /* already gone */ } };
 const out = process.argv[3] ?? 'test-results';
 const errors = [];
 
@@ -81,11 +90,15 @@ async function playThrough(page, label, scale) {
 }
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
-await playThrough(await desktop.newPage(), 'desktop', false);
-const phone = await browser.newContext({ ...devices['Pixel 7'] });
-await playThrough(await phone.newPage(), 'phone', true);
-await browser.close();
+try {
+  const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  await playThrough(await desktop.newPage(), 'desktop', false);
+  const phone = await browser.newContext({ ...devices['Pixel 7'] });
+  await playThrough(await phone.newPage(), 'phone', true);
+} finally {
+  await browser.close();
+  stopServer();
+}
 
 if (errors.length) { console.error('FAILED:\n' + errors.join('\n')); process.exit(1); }
 console.log('Smoke test passed');
