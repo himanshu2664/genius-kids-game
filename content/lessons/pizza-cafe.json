@@ -1,0 +1,10 @@
+{
+  "id": "pizza-cafe",
+  "subject": "maths",
+  "questionsPerClass": 5,
+  "tiers": {
+    "little": { "countMax": 8, "compareMax": 6 },
+    "junior": { "moneyMax": 20, "addMax": 12 },
+    "senior": { "sliceOptions": [4, 6, 8], "boxMax": 9, "perBoxMax": 6 }
+  }
+}

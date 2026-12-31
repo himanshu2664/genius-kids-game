@@ -1,0 +1,19 @@
+{
+  "teacher": {
+    "name": "Ms. Marigold",
+    "greeting": [
+      "Oh! You must be the new student. Welcome to Brightside School!",
+      "Today our class runs the Pizza Café. Customers are hungry, and they need your maths skills!",
+      "Ready? Let's open the café!"
+    ],
+    "after": [
+      "What a wonderful first class! The customers loved you.",
+      "It's recess now. I hid some golden stars around the school. Can you find them all?"
+    ],
+    "idle": [
+      "Recess is the best time to explore!",
+      "Have you checked behind the big oak tree?",
+      "The library opens soon. I've heard it has a secret…"
+    ]
+  }
+}

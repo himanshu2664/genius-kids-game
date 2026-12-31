@@ -1,0 +1,21 @@
+{
+  "name": "genius-kids-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite client",
+    "build": "tsc --noEmit && vite build client",
+    "preview": "vite preview client",
+    "test": "vitest run",
+    "smoke": "npm run build && (vite preview client --port 4173 & sleep 2; node tests/e2e/smoke.mjs http://localhost:4173/ test-results; s=$?; kill %1; exit $s)"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
