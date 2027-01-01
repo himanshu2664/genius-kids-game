@@ -1,6 +1,7 @@
 import config from '../../../../content/lessons/pizza-cafe.json';
 import { pick, randInt, shuffle, type Rng } from '../../core/rng';
 import type { Tier } from '../../core/tiers';
+import { t } from '../../i18n';
 
 /** What the café counter should draw for a question. */
 export type Visual =
@@ -20,7 +21,7 @@ export interface Question {
 }
 
 const ITEMS = ['apple', 'cupcake', 'cookie'] as const;
-const PLURAL: Record<(typeof ITEMS)[number], string> = { apple: 'apples', cupcake: 'cupcakes', cookie: 'cookies' };
+const plural = (item: (typeof ITEMS)[number]) => t(`item.${item}`);
 
 /** Builds distinct number choices around the answer, never below a minimum. */
 function numberChoices(rng: Rng, answer: number, count: number, min = 0, spread = 3): string[] {
@@ -40,50 +41,50 @@ function gcd(a: number, b: number): number {
 }
 
 function little(rng: Rng, i: number): Question {
-  const t = config.tiers.little;
+  const cfg = config.tiers.little;
   const item = pick(rng, ITEMS);
   if (i % 2 === 0) {
-    const count = randInt(rng, 2, t.countMax);
+    const count = randInt(rng, 2, cfg.countMax);
     return {
-      prompt: `A customer wants ${PLURAL[item]}! How many ${PLURAL[item]} are on the tray?`,
-      hint: `Touch each one and count out loud: one, two, three…`,
+      prompt: t('pz.count', { items: plural(item) }),
+      hint: t('pz.countHint'),
       visual: { kind: 'items', item, count },
       choices: numberChoices(rng, count, 3, 1, 2),
       answer: String(count),
     };
   }
-  let left = randInt(rng, 1, t.compareMax);
-  let right = randInt(rng, 1, t.compareMax);
-  while (right === left) right = randInt(rng, 1, t.compareMax);
+  let left = randInt(rng, 1, cfg.compareMax);
+  let right = randInt(rng, 1, cfg.compareMax);
+  while (right === left) right = randInt(rng, 1, cfg.compareMax);
   if (rng() < 0.5) [left, right] = [right, left];
   return {
-    prompt: `Which tray has MORE ${PLURAL[item]}?`,
-    hint: `Count both trays. The bigger number has more.`,
+    prompt: t('pz.more', { items: plural(item) }),
+    hint: t('pz.moreHint'),
     visual: { kind: 'compare', item, left, right },
-    choices: ['Left tray', 'Right tray'],
-    answer: left > right ? 'Left tray' : 'Right tray',
+    choices: [t('pz.left'), t('pz.right')],
+    answer: left > right ? t('pz.left') : t('pz.right'),
   };
 }
 
 function junior(rng: Rng, i: number): Question {
-  const t = config.tiers.junior;
+  const cfg = config.tiers.junior;
   if (i % 2 === 0) {
-    const paid = pick(rng, [5, 10, 20].filter((p) => p <= t.moneyMax));
+    const paid = pick(rng, [5, 10, 20].filter((p) => p <= cfg.moneyMax));
     const price = randInt(rng, 1, paid - 1);
     const change = paid - price;
     return {
-      prompt: `A pizza costs ${price} coins. The customer pays ${paid} coins. How much change do you give back?`,
-      hint: `Start at ${price} and count up until you reach ${paid}.`,
+      prompt: t('pz.change', { price, paid }),
+      hint: t('pz.changeHint', { price, paid }),
       visual: { kind: 'coins', paid, price },
       choices: numberChoices(rng, change, 4, 0),
       answer: String(change),
     };
   }
-  const a = randInt(rng, 1, t.addMax - 1);
-  const b = randInt(rng, 1, t.addMax - a);
+  const a = randInt(rng, 1, cfg.addMax - 1);
+  const b = randInt(rng, 1, cfg.addMax - a);
   return {
-    prompt: `Table one ate ${a} slices. Table two ate ${b} slices. How many slices in total?`,
-    hint: `Put the plates together and count all the slices.`,
+    prompt: t('pz.add', { a, b }),
+    hint: t('pz.addHint'),
     visual: { kind: 'plates', a, b },
     choices: numberChoices(rng, a + b, 4, 1),
     answer: String(a + b),
@@ -96,9 +97,9 @@ function fraction(n: number, d: number): string {
 }
 
 function senior(rng: Rng, i: number): Question {
-  const t = config.tiers.senior;
+  const cfg = config.tiers.senior;
   if (i % 2 === 0) {
-    const slices = pick(rng, t.sliceOptions);
+    const slices = pick(rng, cfg.sliceOptions);
     const eaten = randInt(rng, 1, slices - 1);
     const left = slices - eaten;
     const answer = fraction(left, slices);
@@ -106,18 +107,18 @@ function senior(rng: Rng, i: number): Question {
     const candidates = [fraction(eaten, slices), `${left}/${slices + 1}`, `${slices}/${left}`, `${left + 1}/${slices}`, `1/${slices}`];
     for (const c of candidates) if (wrong.size < 4 && !wrong.has(c) && c !== answer) wrong.add(c);
     return {
-      prompt: `This pizza was cut into ${slices} equal slices. A customer ate ${eaten}. What fraction of the pizza is left? (simplest form)`,
-      hint: `${left} of ${slices} slices are left. Can you divide both numbers by the same number?`,
+      prompt: t('pz.frac', { slices, eaten }),
+      hint: t('pz.fracHint', { left, slices }),
       visual: { kind: 'pizza', slices, eaten },
       choices: shuffle(rng, [...wrong]),
       answer,
     };
   }
-  const boxes = randInt(rng, 2, t.boxMax);
-  const perBox = randInt(rng, 2, t.perBoxMax);
+  const boxes = randInt(rng, 2, cfg.boxMax);
+  const perBox = randInt(rng, 2, cfg.perBoxMax);
   return {
-    prompt: `The school party needs ${boxes} boxes with ${perBox} cupcakes each. How many cupcakes is that?`,
-    hint: `That's ${boxes} groups of ${perBox}. Try ${boxes} × ${perBox}.`,
+    prompt: t('pz.boxes', { boxes, per: perBox }),
+    hint: t('pz.boxesHint', { boxes, per: perBox }),
     visual: { kind: 'boxes', boxes, perBox },
     choices: numberChoices(rng, boxes * perBox, 4, 1, 6),
     answer: String(boxes * perBox),

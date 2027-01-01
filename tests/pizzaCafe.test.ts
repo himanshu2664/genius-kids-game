@@ -23,7 +23,7 @@ describe('pizza café lessons', () => {
         for (const q of makeLesson(tier, makeRng(seed))) {
           const v = q.visual;
           if (v.kind === 'items') expect(q.answer).toBe(String(v.count));
-          if (v.kind === 'compare') expect(q.answer).toBe(v.left > v.right ? 'Left tray' : 'Right tray');
+          if (v.kind === 'compare') expect(q.answer).toBe(v.left > v.right ? 'Left tray' : 'Right tray'); // English strings by default
           if (v.kind === 'coins') expect(Number(q.answer)).toBe(v.paid - v.price);
           if (v.kind === 'plates') expect(Number(q.answer)).toBe(v.a + v.b);
           if (v.kind === 'boxes') expect(Number(q.answer)).toBe(v.boxes * v.perBox);

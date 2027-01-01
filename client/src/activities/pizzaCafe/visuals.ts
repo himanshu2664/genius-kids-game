@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { Visual } from './logic';
 
 /** Flat, bright SVG drawings for the café counter (no emoji, so they look the same on every device). */
@@ -73,11 +74,11 @@ export function drawVisual(v: Visual): string {
       const coins: number[] = [];
       let left = v.paid;
       for (const c of [10, 5, 1]) while (left >= c) { coins.push(c); left -= c; }
-      body = `<text x="20" y="40" font-size="20" font-weight="800" fill="#6d4c41">Price: ${v.price} coins</text>` +
+      body = `<text x="20" y="40" font-size="20" font-weight="800" fill="#6d4c41">${t('pz.price', { price: v.price })}</text>` +
         `<g transform="translate(330,48)">${pizza(0, 0, 34, 8, 0)}</g>` +
-        `<text x="20" y="100" font-size="20" font-weight="800" fill="#6d4c41">Paid:</text>` +
-        coins.map((c, i) => coin(100 + i * 42, 95, c)).join('');
-      H = 150;
+        `<text x="20" y="100" font-size="20" font-weight="800" fill="#6d4c41">${t('pz.paid', { paid: v.paid })}</text>` +
+        coins.map((c, i) => coin(40 + i * 42, 135, c)).join('');
+      H = 170;
       break;
     }
     case 'plates': {

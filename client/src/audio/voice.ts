@@ -1,17 +1,25 @@
+import { voiceLang } from '../i18n';
+
 /** Read-aloud using the browser's built-in voices. Little ones get everything spoken. */
 let enabled = true;
-let preferred: SpeechSynthesisVoice | null = null;
+const byLang = new Map<string, SpeechSynthesisVoice | null>();
 
-function pickVoice(): void {
-  if (!('speechSynthesis' in window)) return;
-  const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en'));
-  const wishList = ['Samantha', 'Google UK English Female', 'Google US English', 'Microsoft Aria', 'Karen', 'Moira'];
-  preferred = wishList.map((n) => voices.find((v) => v.name.includes(n))).find(Boolean) ?? voices[0] ?? null;
+const WISH: Record<string, string[]> = {
+  en: ['Samantha', 'Google UK English Female', 'Google US English', 'Microsoft Aria', 'Karen', 'Moira'],
+  hi: ['Google हिन्दी', 'Lekha', 'Microsoft Swara', 'Microsoft Kalpana'],
+  es: ['Google español', 'Monica', 'Paulina', 'Microsoft Elvira'],
+};
+
+function voiceFor(lang: string): SpeechSynthesisVoice | null {
+  if (byLang.has(lang)) return byLang.get(lang)!;
+  const voices = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang));
+  const v = (WISH[lang] ?? []).map((n) => voices.find((x) => x.name.includes(n))).find(Boolean) ?? voices[0] ?? null;
+  if (voices.length) byLang.set(lang, v);
+  return v;
 }
 
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  pickVoice();
-  speechSynthesis.onvoiceschanged = pickVoice;
+  speechSynthesis.onvoiceschanged = () => byLang.clear();
 }
 
 export function setVoiceEnabled(on: boolean): void {
@@ -20,15 +28,18 @@ export function setVoiceEnabled(on: boolean): void {
 }
 
 export function speak(text: string, opts: { pitch?: number } = {}): void {
-  if (!enabled || !('speechSynthesis' in window)) return;
+  if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/×/g, ' times ').replace(/(\d+)\/(\d+)/g, '$1 over $2'));
-  if (preferred) u.voice = preferred;
+  const lang = voiceLang();
+  const u = new SpeechSynthesisUtterance(text.replace(/×/g, ' × ').replace(/(\d+)\/(\d+)/g, '$1 / $2').replace(/[→←↑↓]/g, (a) => ({ '→': ' right ', '←': ' left ', '↑': ' up ', '↓': ' down ' })[a]!));
+  const v = voiceFor(lang);
+  if (v) u.voice = v;
+  u.lang = lang;
   u.rate = 0.95;
   u.pitch = opts.pitch ?? 1.1;
   speechSynthesis.speak(u);
 }
 
 export function stopSpeaking(): void {
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) speechSynthesis.cancel();
 }

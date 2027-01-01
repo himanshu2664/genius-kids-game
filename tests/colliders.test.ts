@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { box, resolveCircle } from '../client/src/world/colliders';
+import { box, resolveCircle } from '../client/src/worlds/colliders';
 import { isSafeNickname, makeNickname } from '../client/src/core/nicknames';
 import { makeRng } from '../client/src/core/rng';
 

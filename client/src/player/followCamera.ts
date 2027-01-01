@@ -11,6 +11,18 @@ export class FollowCamera {
 
   constructor(readonly camera: THREE.PerspectiveCamera, private occluders: THREE.Mesh[]) {}
 
+  /** Switches to a new world's walls, restoring any that were faded. */
+  setOccluders(list: THREE.Mesh[]): void {
+    for (const m of this.occluders) {
+      for (const mat of [m.material, ...(m.children as THREE.Mesh[]).map((c) => c.material)] as THREE.Material[]) {
+        mat.opacity = 1;
+        mat.depthWrite = true;
+      }
+    }
+    this.occluders = list;
+    this.faded.clear();
+  }
+
   rotate(dx: number, dy = 0): void {
     this.yaw -= dx;
     this.pitch = THREE.MathUtils.clamp(this.pitch + dy, 0.35, 1.25);

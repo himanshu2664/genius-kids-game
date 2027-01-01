@@ -81,6 +81,9 @@ export const sfx = {
     const t = now();
     for (let i = 0; i < 6; i++) { tone(1568, t + i * 0.16, 0.5, 'sine', 0.18); tone(2093, t + i * 0.16, 0.35, 'sine', 0.08); }
   },
+  whistle: () => { const t = now(); tone(2200, t, 0.12, 'sine', 0.2, undefined, 2600); tone(2200, t + 0.16, 0.3, 'sine', 0.2, undefined, 2500); },
+  rocket: () => { const t = now(); noise(t, 2.5, 0.25, 300); tone(80, t, 2.5, 'sawtooth', 0.08, undefined, 40); },
+  splash: () => noise(now(), 0.4, 0.2, 1200),
   talk: () => { const t = now(); for (let i = 0; i < 3; i++) tone(400 + Math.random() * 250, t + i * 0.06, 0.05, 'square', 0.05); },
 };
 

@@ -1,33 +1,24 @@
 import * as THREE from 'three';
+import { HOUSE_COLORS, HOUSES, type House } from '../data/types';
 import { box, type Box } from './colliders';
 import { PALETTE, toon, toonUnique } from './materials';
+import { makePad, makePortal, makeTextPlane, mesh, spinPortal } from './props';
+import type { World } from './types';
 
-export interface Campus {
-  root: THREE.Group;
-  colliders: Box[];
-  /** Wall meshes that fade out when they block the camera's view of the player. */
-  occluders: THREE.Mesh[];
-  /** Meshes you can tap to walk to. */
-  walkable: THREE.Object3D[];
-  spawn: THREE.Vector3;
-  teacherSpot: THREE.Vector3;
-  classDoor: THREE.Vector3;
+export type PortalId = 'space' | 'ocean' | 'sports';
+
+export interface Campus extends World {
   starSpots: { id: string; pos: THREE.Vector3 }[];
-  bell: THREE.Object3D;
-  flag: THREE.Object3D;
-  swings: THREE.Object3D[];
+  portals: Record<PortalId, THREE.Group>;
+  /** Shake the bell for this many seconds. */
+  ringBell(seconds: number): void;
+  setBellFixed(fixed: boolean): void;
+  setPortalsLocked(locked: boolean): void;
+  setHouseCup(scores: Record<House, number>): void;
 }
 
 const WALL_H = 3.2;
 const WALL_T = 0.4;
-
-function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, cast = true, receive = true): THREE.Mesh {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(x, y, z);
-  m.castShadow = cast;
-  m.receiveShadow = receive;
-  return m;
-}
 
 export function buildCampus(): Campus {
   const root = new THREE.Group();
@@ -73,7 +64,7 @@ export function buildCampus(): Campus {
   const floorClass = mesh(new THREE.BoxGeometry(16, 0.1, 14), toon(PALETTE.floorClass), 8, 0.05, -13, false, true);
   const floorLib = mesh(new THREE.BoxGeometry(16, 0.1, 14), toon(0xb0bec5), -8, 0.05, -13, false, true);
   root.add(floorHall, floorClass, floorLib);
-  walkable.push(floorHall, floorClass);
+  walkable.push(floorHall, floorClass, floorLib);
 
   // Checker tiles in the hall.
   const tileGeo = new THREE.BoxGeometry(1.9, 0.02, 1.9);
@@ -126,12 +117,44 @@ export function buildCampus(): Campus {
   wall(-16, -20, -16, -6);
   wall(-16, -20, 16, -20);
 
-  // Library door is locked for now: a closed door and a sign.
-  const libDoor = mesh(new THREE.BoxGeometry(3, 2.6, 0.2), toon(PALETTE.wood), -8.5, 1.3, -6, true, true);
-  root.add(libDoor);
-  colliders.push(box(-8.5, -6, 3, 0.6));
-  const sign = mesh(new THREE.BoxGeometry(2.4, 0.7, 0.1), toon(PALETTE.gold), -8.5, 2.0, -5.8, false, false);
-  root.add(sign);
+  // The old library is now the Maker Lab, where children build obstacle courses.
+  const makerSign = makeTextPlane('MAKER LAB', 2.6, 0.6, '#ffca28', '#4e2a00');
+  makerSign.position.set(-8.5, 2.6, -5.75);
+  root.add(makerSign);
+  const makerPad = makePad(0xffca28, 1.6);
+  makerPad.position.set(-8, 0.13, -13);
+  root.add(makerPad);
+  for (let i = 0; i < 9; i++) {
+    const h = 0.6 + (i % 3) * 0.6;
+    root.add(mesh(new THREE.BoxGeometry(0.9, h, 0.9), toon(PALETTE.locker[i % 5]), -14 + (i % 3) * 1.1, h / 2, -18.5 + Math.floor(i / 3) * 1.1));
+  }
+  colliders.push(box(-12.9, -17.4, 3.3, 3.3));
+
+  // School Shop counter at the west end of the hall.
+  const shopShelf = mesh(new THREE.BoxGeometry(0.6, 2.4, 4.6), toon(PALETTE.wood), -19.5, 1.2, -3);
+  root.add(shopShelf);
+  for (let i = 0; i < 8; i++) root.add(mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), toon(PALETTE.locker[i % 5]), -19.1, 0.7 + Math.floor(i / 4) * 0.8, -4.6 + (i % 4) * 1.05, false, false));
+  const counter = mesh(new THREE.BoxGeometry(1, 1, 3.4), toon(0xff8a65), -17.6, 0.5, -3);
+  root.add(counter);
+  colliders.push(box(-19.5, -3, 0.6, 4.6), box(-17.6, -3, 1, 3.4));
+  const shopSign = makeTextPlane('SCHOOL SHOP', 3, 0.6, '#5c6bc0', '#ffffff');
+  shopSign.position.set(-19.15, 2.7, -3);
+  shopSign.rotation.y = Math.PI / 2;
+  root.add(shopSign);
+
+  // House Cup board on the inside of the front wall.
+  const cupBoard = mesh(new THREE.BoxGeometry(4.2, 2.6, 0.15), toon(0x3949ab), 14, 1.7, -0.3, false, false);
+  root.add(cupBoard);
+  const cupTitle = makeTextPlane('HOUSE CUP', 3.6, 0.5, '#3949ab', '#ffd54f');
+  cupTitle.position.set(14, 2.7, -0.39);
+  cupTitle.rotation.y = Math.PI;
+  root.add(cupTitle);
+  const cupBars: THREE.Mesh[] = HOUSES.map((h, i) => {
+    const bar = mesh(new THREE.BoxGeometry(0.6, 1, 0.1), toon(HOUSE_COLORS[h]), 15.35 - i * 0.9, 0.6, -0.42, false, false);
+    bar.scale.y = 0.1;
+    root.add(bar);
+    return bar;
+  });
 
   // Big school sign above the entrance.
   const signBoard = mesh(new THREE.BoxGeometry(9, 1.4, 0.4), toonUnique(PALETTE.roofTrim), 0, WALL_H + 0.9, 0.1);
@@ -142,11 +165,14 @@ export function buildCampus(): Campus {
   root.add(signFace);
   occluders.push(signBoard, signFace);
 
-  // School bell on the front wall.
+  // The Multiverse Bell on the front wall. Season 1 starts with it cracked.
   const bell = new THREE.Group();
   const bellBody = mesh(new THREE.SphereGeometry(0.45, 12, 10, 0, Math.PI * 2, 0, Math.PI / 1.7), toonUnique(PALETTE.gold), 0, 0, 0);
   bell.add(bellBody);
   occluders.push(bellBody);
+  const crack = mesh(new THREE.BoxGeometry(0.05, 0.5, 0.05), toon(0x3e2723), 0.1, -0.1, 0.43, false, false);
+  crack.rotation.z = 0.5;
+  bell.add(crack);
   bell.position.set(4, WALL_H + 0.9, 0.5);
   root.add(bell);
 
@@ -162,8 +188,8 @@ export function buildCampus(): Campus {
   }
   colliders.push(box(-0.5, -5.5, 39, 0.6));
 
-  // Trophy case and noticeboard in the hall.
-  const notice = makeTextPlane('Today: Pizza Café!', 3, 1.4, '#fff8e1', '#5d4037');
+  // Noticeboard in the hall.
+  const notice = makeTextPlane('Learn · Play · Explore!', 3, 1.4, '#fff8e1', '#5d4037');
   notice.position.set(-4, 1.8, -0.25);
   notice.rotation.y = Math.PI;
   root.add(notice);
@@ -231,7 +257,7 @@ export function buildCampus(): Campus {
   colliders.push(box(-16, 40, 28, 0.4), box(16, 40, 28, 0.4), box(-30, 20, 0.4, 40), box(30, 20, 0.4, 40));
   // The building's outer sides and back keep you on campus.
   colliders.push(box(-25, -12, 10, 24), box(25, -12, 10, 24), box(-18, -13, 4, 14), box(18, -13, 4, 14), box(0, -23, 60, 6));
-  // Gate arch (closed for now; the world beyond comes later).
+  // Gate arch: walk through it to go home.
   const archParts = [
     mesh(new THREE.BoxGeometry(5, 0.4, 0.4), toonUnique(PALETTE.roofTrim), 0, 3, 40),
     mesh(new THREE.BoxGeometry(0.4, 3, 0.4), toonUnique(PALETTE.roofTrim), -2.3, 1.5, 40),
@@ -347,42 +373,83 @@ export function buildCampus(): Campus {
     { id: 'bookshelf', pos: new THREE.Vector3(2.2, 0.9, -18.8) },
   ];
 
+  // Portals to the other schools.
+  const portals = {
+    space: makePortal(0x7e57c2, 'SPACE ACADEMY'),
+    ocean: makePortal(0x29b6f6, 'OCEAN SCHOOL'),
+    sports: makePortal(0xff7043, 'SPORTS FIELD'),
+  } satisfies Record<PortalId, THREE.Group>;
+  const portalSpots: Record<PortalId, [number, number, number]> = { space: [-14, 26, 0.5], ocean: [12, 24, -0.4], sports: [24, 26, -0.8] };
+  for (const id of Object.keys(portals) as PortalId[]) {
+    const [x, z, ry] = portalSpots[id];
+    portals[id].position.set(x, 0, z);
+    portals[id].rotation.y = ry;
+    root.add(portals[id]);
+  }
+  let portalsLocked = true;
+  let bellRing = 0;
+  const flagCloth = flag.children[1] as THREE.Mesh;
+  const clothPos = (flagCloth.geometry as THREE.PlaneGeometry).attributes.position as THREE.BufferAttribute;
+  const clouds = root.children.filter((c) => c.name === 'cloud');
+
   return {
+    id: 'campus',
     root,
     colliders,
     occluders,
     walkable,
     spawn: new THREE.Vector3(0, 0, 34),
-    teacherSpot: new THREE.Vector3(8, 0, -18.2),
-    classDoor: new THREE.Vector3(10.5, 0, -6),
+    spawnYaw: 0,
+    sky: PALETTE.sky,
+    fog: [45, 110],
+    hemi: [0xffffff, 0x8bc34a, 1.4],
+    sun: 2.2,
+    spots: {
+      teacher: new THREE.Vector3(8, 0, -18.2),
+      shop: new THREE.Vector3(-17, 0, -3),
+      shopkeeper: new THREE.Vector3(-18.9, 0, -3),
+      houseCup: new THREE.Vector3(14, 0, -1.8),
+      principal: new THREE.Vector3(8, 0, 9),
+      gate: new THREE.Vector3(0, 0, 38.6),
+      maker: new THREE.Vector3(-8, 0, -13),
+      space: new THREE.Vector3(-14, 0, 26),
+      ocean: new THREE.Vector3(12, 0, 24),
+      sports: new THREE.Vector3(24, 0, 26),
+      fromPortal: new THREE.Vector3(0, 0, 24),
+    },
     starSpots,
-    bell,
-    flag,
-    swings,
+    portals,
+    ringBell(seconds) {
+      bellRing = seconds;
+    },
+    setBellFixed(fixed) {
+      crack.visible = !fixed;
+    },
+    setPortalsLocked(locked) {
+      portalsLocked = locked;
+    },
+    setHouseCup(scores) {
+      const max = Math.max(1, ...Object.values(scores));
+      HOUSES.forEach((h, i) => {
+        const v = 0.1 + (scores[h] / max) * 1.6;
+        cupBars[i].scale.y = v;
+        cupBars[i].position.y = 0.45 + v / 2;
+      });
+    },
+    update(dt, time) {
+      for (let i = 0; i < clothPos.count; i++) {
+        const x = clothPos.getX(i) + 0.8;
+        clothPos.setZ(i, Math.sin(time * 4 + x * 3) * 0.12 * x);
+      }
+      clothPos.needsUpdate = true;
+      swings.forEach((sw, i) => (sw.rotation.x = Math.sin(time * 1.6 + i * 1.3) * 0.25));
+      for (const c of clouds) c.position.x += Math.sin(time * 0.1) * 0.01 * (c.userData.drift as number);
+      if (bellRing > 0) {
+        bellRing -= dt;
+        bell.rotation.z = Math.sin(time * 30) * 0.4 * Math.min(1, bellRing);
+      } else bell.rotation.z = 0;
+      for (const p of Object.values(portals)) spinPortal(p, time, portalsLocked);
+    },
   };
 }
 
-/** Renders text to a canvas texture on a plane, for signs and the board. */
-export function makeTextPlane(text: string, w: number, h: number, bg: string, fg: string): THREE.Mesh {
-  const canvas = document.createElement('canvas');
-  const scale = 128;
-  canvas.width = Math.round(w * scale);
-  canvas.height = Math.round(h * scale);
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = fg;
-  let size = canvas.height * 0.55;
-  ctx.font = `800 ${size}px "Baloo 2", "Trebuchet MS", system-ui, sans-serif`;
-  while (ctx.measureText(text).width > canvas.width * 0.92 && size > 10) {
-    size -= 2;
-    ctx.font = `800 ${size}px "Baloo 2", "Trebuchet MS", system-ui, sans-serif`;
-  }
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + size * 0.05);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
-}
