@@ -2,6 +2,7 @@ import { getApi, mightHaveSession, type AdultInfo, type Api } from './data/api';
 import { GuestBackend } from './data/guest';
 import { OnlineBackend } from './data/online';
 import { HOUSES } from './data/types';
+import { setupInstall } from './core/install';
 import { clearSave, loadDevice, loadSave, newSave, writeSave, type SaveData } from './core/save';
 import { Engine } from './game/engine';
 import { Game } from './game/game';
@@ -15,6 +16,7 @@ const app = document.getElementById('app')!;
 const layer = document.getElementById('ui')!;
 const isTouch = matchMedia('(pointer: coarse)').matches;
 
+setupInstall();
 const device = loadDevice();
 await setLang(device.lang);
 document.documentElement.lang = device.lang;

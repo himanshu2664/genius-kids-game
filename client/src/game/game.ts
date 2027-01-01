@@ -5,6 +5,7 @@ import type { ActivityId } from '../activities/types';
 import { initAudio, setMuted, sfx, startMusic } from '../audio/sound';
 import { setVoiceEnabled, speak, stopSpeaking } from '../audio/voice';
 import { SEASON_EVENT } from '../config';
+import { canInstall, promptInstall } from '../core/install';
 import { makeRng } from '../core/rng';
 import { dayKey, writeDevice, type DeviceData } from '../core/save';
 import type { Backend, ChildState, Decor, Outfit } from '../data/types';
@@ -609,6 +610,7 @@ export class Game {
       { icon: '🌐', label: t('language'), onClick: () => languagePanel(this.engine.layer, getLang(), (l) => { this.s.device.lang = l; writeDevice(this.s.device); void setLang(l).then(() => location.reload()); }) },
       { icon: '🔄', label: t('menuSwitch'), onClick: () => this.s.onSwitch() },
     ];
+    if (canInstall()) items.push({ icon: '📲', label: t('install'), onClick: () => void promptInstall() });
     if (this.s.onStartOver) items.push({ icon: '↺', label: t('menuStartOver'), onClick: () => { if (confirm(t('startOverConfirm'))) this.s.onStartOver!(); } });
     return items;
   }

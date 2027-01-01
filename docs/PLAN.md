@@ -143,6 +143,19 @@ Each ends with something you can play. Your feedback decides the next step.
 
 **First build (on approval): Milestone 1 only.** No accounts, no servers, no costs, so you can judge the look and feel first.
 
+### Status (January 2027)
+Decisions since this plan: Supabase and Vercel on free plans; **no game server for now**, so rooms use Supabase Realtime and hold **6 players** (not 12); art is made in code for now; launch is a private, invite-only link first.
+
+| # | Code | Still needs people |
+|---|---|---|
+| 1 | Done | Your feedback on look and feel |
+| 2 | Playtest kit ready: [PLAYTEST.md](PLAYTEST.md) | 5–10 children with their parents' permission |
+| 3 | Done: rooms of 6, smoothed movement, emotes, preset phrases, host-refereed tag, report and block | A test with 6 real devices |
+| 4 | Done: invite-code sign-up, "Who's playing?", class login with picture passwords, saved progress, full day, Potion Lab, Word Bridge, Robot Paths, Star Challenge, shop, outfits, home room, houses | — |
+| 5 | Done: parent, teacher and admin dashboards, play-time and bedtime limits, Hindi and Spanish, anonymous statistics | 3–5 classes for a month; a children's-privacy legal review before going public |
+| 6 | Done: story chapter 1 (the cracked bell), Space Academy with co-op Rocket Fuel, House Cup, Sports Day race, postcard and photo, bring-a-friend codes | Public launch after the legal review |
+| 7 | Started: Build Mode, Ocean School with Reef Rescue, installable web app; notes on [app stores](APP_STORES.md) and [paid plans](PAYMENTS.md) | Developer and payment accounts |
+
 ## Honest limits
 - Claude can write the code, game systems, lessons, story and dialogue. A truly world-class look and voice need a human artist and voice actors (or carefully licensed tools), and only real kids can tell us if it's fun.
 - Virality can't be guaranteed. The plan gives the game strong reasons to be shared; playtests and the numbers above tell us if it's working.
